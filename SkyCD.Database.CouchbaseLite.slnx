@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkyCD.Database.CouchbaseLite/SkyCD.Database.CouchbaseLite.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyCD.Database.CouchbaseLite.Tests/SkyCD.Database.CouchbaseLite.Tests.csproj" />
+  </Folder>
+</Solution>
