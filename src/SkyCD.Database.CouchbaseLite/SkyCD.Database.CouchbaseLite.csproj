@@ -5,6 +5,8 @@
         <Description>Typed document mapping and repositories for embedded Couchbase Lite databases.</Description>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Database.CouchbaseLite</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
         <Nullable>enable</Nullable>
         <ImplicitUsings>disable</ImplicitUsings>
     </PropertyGroup>

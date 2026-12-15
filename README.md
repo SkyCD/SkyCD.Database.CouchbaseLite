@@ -1,5 +1,7 @@
 # SkyCD.Database.CouchbaseLite
 
+[![CI](https://github.com/SkyCD/SkyCD.Database.CouchbaseLite/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyCD/SkyCD.Database.CouchbaseLite/actions/workflows/ci.yml)
+
 A .NET 10 library for mapping C# objects to Couchbase Lite documents. It provides
 typed CRUD repositories and optional parent/child queries through
 `TreeRepository<T>`. The application owns the database directory and the
