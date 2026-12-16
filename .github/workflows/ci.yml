@@ -28,9 +28,20 @@ jobs:
           path: artifacts/*.nupkg
           if-no-files-found: error
 
+  required-checks:
+    name: Required checks
+    if: always()
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: test "$VERIFY_RESULT" = success
+
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: verify
+    needs: [verify, required-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: read
