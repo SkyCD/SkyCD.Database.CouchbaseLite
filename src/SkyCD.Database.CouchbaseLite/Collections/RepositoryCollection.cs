@@ -11,7 +11,8 @@ using CblCollection = Couchbase.Lite.Collection;
 
 namespace SkyCD.Database.CouchbaseLite.Collections;
 
-internal sealed class RepositoryCollection(DatabaseCollection Databases, ILoggerFactory? LoggerFactory = null)
+internal sealed class RepositoryCollection(DatabaseCollection Databases, ILoggerFactory? LoggerFactory = null,
+    Func<Type, string, string>? CollectionNameResolver = null)
     : IDictionary<Type, object>
 {
     private readonly ConcurrentDictionary<Type, object> inner = new();
@@ -82,12 +83,20 @@ internal sealed class RepositoryCollection(DatabaseCollection Databases, ILogger
         return inner.GetOrAdd(key, type =>
         {
             var documentMapping = GetDocumentMapping(type);
+            var collectionName = CollectionNameResolver is null
+                ? documentMapping.CollectionName
+                : CollectionNameResolver(type, documentMapping.CollectionName);
+            if (string.IsNullOrWhiteSpace(collectionName))
+            {
+                throw new CouchbaseCollectionNameInvalidException();
+            }
+
             var repository = CreateInstanceForRepository(documentMapping.RepositoryType, type);
-            var collection = GetOrCreate(documentMapping.Database, documentMapping.CollectionName);
+            var collection = GetOrCreate(documentMapping.Database, collectionName);
             InitializeRepository(
                 repository: repository,
                 documentType: type,
-                collectionName: documentMapping.CollectionName,
+                collectionName: collectionName,
                 collection: collection);
 
             return repository;
