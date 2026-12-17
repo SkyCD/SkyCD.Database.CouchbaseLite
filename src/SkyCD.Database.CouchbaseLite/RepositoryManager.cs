@@ -10,9 +10,17 @@ public class RepositoryManager
     private readonly RepoCollection repositories;
 
     public RepositoryManager(DatabaseManager databaseManager, ILoggerFactory? loggerFactory = null)
+        : this(databaseManager, loggerFactory, null)
+    {
+    }
+
+    /// <summary>Creates a repository manager with a resolver for its mapped collection names.</summary>
+    /// <remarks>The resolver receives the document type and the name declared on its mapping attribute.</remarks>
+    public RepositoryManager(DatabaseManager databaseManager, ILoggerFactory? loggerFactory,
+        Func<Type, string, string>? collectionNameResolver)
     {
         ArgumentNullException.ThrowIfNull(databaseManager);
-        repositories = new RepoCollection(databaseManager.DatabasesCollection, loggerFactory);
+        repositories = new RepoCollection(databaseManager.DatabasesCollection, loggerFactory, collectionNameResolver);
     }
 
     public IRepository<TDocument> For<TDocument>()

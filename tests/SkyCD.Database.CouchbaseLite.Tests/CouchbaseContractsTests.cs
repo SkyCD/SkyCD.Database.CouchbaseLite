@@ -136,6 +136,29 @@ public class CouchbaseContractsTests : IDisposable
     }
 
     [Fact]
+    public void RepositoryManagers_ResolveIndependentCollectionsInOneDatabase()
+    {
+        using var databases = new DatabaseManager();
+        databases.Connect("default", CreateDirectory("catalogs"));
+        var first = new RepositoryManager(databases, null, (_, name) => $"5241545_{name}");
+        var second = new RepositoryManager(databases, null, (_, name) => $"52415A9_{name}");
+        var defaults = new RepositoryManager(databases);
+
+        var firstRepository = first.For<AnnotatedDocument>();
+        var secondRepository = second.For<AnnotatedDocument>();
+        var defaultRepository = defaults.For<AnnotatedDocument>();
+        firstRepository.Save("same", new AnnotatedDocument { Id = "same", ParentId = "first-parent" });
+        secondRepository.Save("same", new AnnotatedDocument { Id = "same", ParentId = "second-parent" });
+
+        Assert.Equal("5241545_annotated", firstRepository.CollectionName);
+        Assert.Equal("52415A9_annotated", secondRepository.CollectionName);
+        Assert.Equal("annotated", defaultRepository.CollectionName);
+        Assert.Equal("first-parent", firstRepository.Get("same")!.ParentId);
+        Assert.Equal("second-parent", secondRepository.Get("same")!.ParentId);
+        Assert.Null(defaultRepository.Get("same"));
+    }
+
+    [Fact]
     public void RepositoryCollection_GetOrAdd_CreatesConfiguredRepository()
     {
         using var database = CreateDatabase("repo-collection");
