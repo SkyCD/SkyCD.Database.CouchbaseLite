@@ -6,7 +6,7 @@
 
 # SkyCD.Database.CouchbaseLite
 
-This library stores an application's catalog, its items, the notes attached to them and the folders that group them, in an embedded [Couchbase Lite](https://github.com/couchbase/couchbase-lite-net) database that lives in an ordinary folder on the user's own computer. You annotate your own model classes with the attributes this package defines, ask a `RepositoryManager` for the repository of a type, and get typed reads, writes, queries and batch transactions: the library opens the database, turns each object into a document and back, and serializes access so a batch write cannot block a reader. There is no server and no service to install, so the folder can be copied, backed up, or moved beside the collection it describes.
+This library stores an application's catalog, its items, the notes attached to them and the folders that group them, in an embedded [Couchbase Lite](https://github.com/couchbase/couchbase-lite-net) database that lives in an ordinary folder on the user's own computer. You annotate your own model classes with the attributes this package defines, ask a `RepositoryManager` for the repository of a type, and get typed reads, writes, queries and batch transactions: the library opens the database, turns each object into a document and back, and serializes access so a batch write and a concurrent query cannot deadlock a reader. There is no server and no service to install, so the folder can be copied, backed up, or moved beside the collection it describes.
 
 ## Why this library?
 
