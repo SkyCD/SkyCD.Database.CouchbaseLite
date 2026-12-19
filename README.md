@@ -68,6 +68,14 @@ var all = notes.GetAll();                   // IReadOnlyList<Note>
 var draft = notes.GetOrCreate("second");    // Note, not written to storage
 ```
 
+- A missing id gives `null` from `Get` and `false` from `Delete`. `GetOrCreate` returns an unsaved instance with the id written into the `[Id]` property, and an id that is null or whitespace throws `ArgumentException`.
+- A type without `[CouchbaseDocument]` throws `CouchbaseDocumentAttributeMissingException`.
+- Conversions use `CultureInfo.InvariantCulture`; enums are stored by name and read back case-insensitively, and a scalar string still hydrates a newer type that has a writable string `Name`.
+- The mapping extensions behind the repositories are public too, so a document can be written as a `MutableDocument` and read back with `FromDocument<T>` without a repository.
+- The caller owns the directory and the lifetime of `DatabaseManager`: `Dispose` closes every database it holds, `Disconnect` closes one, and the native handle is released there, which lets the folder be deleted afterwards.
+
+### Tree repositories
+
 A document mapped to `TreeRepository<T>` gains folder lookups. The parent property is indexed as `idx_tree_parent_<collection>` using the lower-cased collection name, and the whole-collection read is cached.
 
 ```csharp
@@ -95,9 +103,9 @@ var subtree = entries.GetDescendantsOf("disc");  // walks the cached snapshot
 var indexed = entries.IsParentIndexAvailable;
 ```
 
-A missing id gives `null` from `Get` and `false` from `Delete`, `GetOrCreate` returns an unsaved instance with the id written into the `[Id]` property, and an id that is null or whitespace throws `ArgumentException`. A type without `[CouchbaseDocument]` throws `CouchbaseDocumentAttributeMissingException`. Conversions use `CultureInfo.InvariantCulture`; enums are stored by name and read back case-insensitively, and a scalar string still hydrates a newer type that has a writable string `Name`. The mapping extensions behind the repositories are public too, so a document can be written as a `MutableDocument` and read back with `FromDocument<T>` without a repository. Only `DatabaseManager.Connect` and `RepositoryManager.For<T>()` start the work: the caches that hold databases and repositories (`DatabaseCollection`, `RepositoryCollection`) and the dictionary writer (`MutableDictionaryDecorator`) are `internal`, which keeps the public surface at 20 types.
-
-`TreeRepository.GetAll` hands back the same cached list until a `Save`, an `InvalidateSnapshot` call, or a collection change clears it, so treat it as read-only. Repository instances are cached per document type, and every call takes the per-database gate, which a batch started on the same thread may re-enter. The caller owns the directory and the lifetime of `DatabaseManager`: `Dispose` closes every database it holds, `Disconnect` closes one, and the native handle is released there, which is what lets the folder be deleted afterwards.
+- `GetRoots` returns records with no parent or an empty one, `GetChildrenOf` runs one indexed query, and `GetDescendantsOf` walks the cached snapshot.
+- `GetAll` hands back the same cached list until a `Save`, an `InvalidateSnapshot` call or a collection change clears it, so treat it as read-only.
+- Repository instances are cached per document type, and every call takes the per-database gate, which a batch started on the same thread may re-enter.
 
 ## Testing & Quality
 
