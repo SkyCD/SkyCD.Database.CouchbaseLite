@@ -16,27 +16,24 @@ This library stores an application's catalog, its items, the notes attached to t
 
 ## Installation
 
-### From the SkyCD NuGet feed
+### From NuGet.org
 
-The package is published to GitHub Packages, which needs a token with the `read:packages` scope even for public packages. Add the source once, then install:
+The package is published to [NuGet.org](https://www.nuget.org/packages/SkyCD.Database.CouchbaseLite) through Trusted Publishing.
 
-```powershell
-dotnet nuget add source https://nuget.pkg.github.com/SkyCD/index.json --name skycd
-dotnet add package SkyCD.Database.CouchbaseLite --version 0.1.0
+```sh
+dotnet add package SkyCD.Database.CouchbaseLite --version 0.1.2
 ```
 
-With package source mapping, point only the `SkyCD.*` identifiers at the `skycd` source so the token is never sent to nuget.org.
-The installed package brings two dependencies, named in `src/SkyCD.Database.CouchbaseLite/SkyCD.Database.CouchbaseLite.csproj`: `Couchbase.Lite` 4.1.3, which supplies the native
-LiteCore runtime through `Couchbase.Lite.Support.NetDesktop`, and the `Microsoft.Extensions.Logging.Abstractions` 11.0.0 facade.
+The installed package brings two dependencies, named in `src/SkyCD.Database.CouchbaseLite/SkyCD.Database.CouchbaseLite.csproj`: `Couchbase.Lite` 4.1.3, which supplies the native LiteCore runtime through `Couchbase.Lite.Support.NetDesktop`, and `Microsoft.Extensions.Logging.Abstractions` 11.0.0.
 
 ### From source
 
-There is no `packages.lock.json`, no submodule, and no native build tool, so a plain restore is the right step:
+The repository commits lock files and has no submodule or native build tool:
 
 ```powershell
 git clone https://github.com/SkyCD/SkyCD.Database.CouchbaseLite.git
 cd SkyCD.Database.CouchbaseLite
-dotnet restore SkyCD.Database.CouchbaseLite.slnx
+dotnet restore SkyCD.Database.CouchbaseLite.slnx --locked-mode
 dotnet pack src/SkyCD.Database.CouchbaseLite -c Release -o artifacts
 dotnet nuget add source "$PWD/artifacts" --name skycd-local
 ```
@@ -112,14 +109,14 @@ var indexed = entries.IsParentIndexAvailable;
 CI (`.github/workflows/ci.yml`, display name `CI`) runs, in order:
 
 ```sh
-dotnet restore SkyCD.Database.CouchbaseLite.slnx
+dotnet restore SkyCD.Database.CouchbaseLite.slnx --locked-mode
 dotnet format SkyCD.Database.CouchbaseLite.slnx --verify-no-changes --no-restore --verbosity minimal
 dotnet build SkyCD.Database.CouchbaseLite.slnx --configuration Release --no-restore
 dotnet test SkyCD.Database.CouchbaseLite.slnx --configuration Release --no-build
 dotnet pack src/SkyCD.Database.CouchbaseLite --configuration Release --no-build --output artifacts
 ```
 
-The verify job runs on `ubuntu-latest` only, with `setup-dotnet` v6 installing the .NET SDK version the workflow pins; there is no `global.json` and no OS matrix. Tests are xUnit 2.9.3 with `Microsoft.NET.Test.Sdk` 18.11.0 and `coverlet.collector` 10.1.0, and amount to 16 `[Fact]` cases in one file, `tests/SkyCD.Database.CouchbaseLite.Tests/CouchbaseContractsTests.cs`. Those tests open real databases under `~/.couchbaselite-tests-<guid>` and delete that workspace in `Dispose`, so the native LiteCore library has to be loadable. The workflow installs nothing extra: `Couchbase.Lite` brings it through `Couchbase.Lite.Support.NetDesktop`, which carries `runtimes/linux-x64/native/libLiteCore.so` plus the Windows and macOS binaries. The package step uploads `artifacts/*.nupkg` with `if-no-files-found: error`, and a `v*` tag pushes a publish job that downloads that artifact and pushes it to `https://nuget.pkg.github.com/SkyCD/index.json`. This workflow has no SBOM or tag/version verification gate, and there is no `Directory.Build.props`, so warnings are not errors; `Nullable` and `ImplicitUsings` come from the project file, as do the pinned `Couchbase.Lite` 4.1.3 and `Microsoft.Extensions.Logging.Abstractions` 11.0.0 versions and the `InternalsVisibleTo` entry for the test assembly.
+The verify job runs on Linux, Windows and macOS ARM64, with `setup-dotnet` v6 installing the .NET SDK version the workflow pins; there is no `global.json`. Tests are xUnit 2.9.3 with `Microsoft.NET.Test.Sdk` 18.11.0 and `coverlet.collector` 10.1.0, and amount to 16 `[Fact]` cases in one file, `tests/SkyCD.Database.CouchbaseLite.Tests/CouchbaseContractsTests.cs`. Those tests open real databases under `~/.couchbaselite-tests-<guid>` and delete that workspace in `Dispose`, so the native LiteCore library has to be loadable. The workflow installs nothing extra: `Couchbase.Lite` brings it through `Couchbase.Lite.Support.NetDesktop`, which carries `runtimes/linux-x64/native/libLiteCore.so` plus the Windows and macOS binaries. The package step uploads `artifacts/*.nupkg` with `if-no-files-found: error`, and a `v*` tag pushes a publish job that downloads that artifact and pushes it to NuGet.org using Trusted Publishing. The workflow verifies the tag against the package version and has no SBOM gate, and there is no `Directory.Build.props`, so warnings are not errors; `Nullable` and `ImplicitUsings` come from the project file, as do the pinned `Couchbase.Lite` 4.1.3 and `Microsoft.Extensions.Logging.Abstractions` 11.0.0 versions and the `InternalsVisibleTo` entry for the test assembly.
 
 ## Contributing
 
