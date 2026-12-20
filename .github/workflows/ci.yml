@@ -33,18 +33,30 @@ jobs:
   verify:
     needs: [changes]
     if: needs.changes.outputs.docs-only != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
+      - name: Require macOS ARM64
+        if: runner.os == 'macOS'
+        shell: bash
+        run: test "$(uname -m)" = arm64
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore SkyCD.Database.CouchbaseLite.slnx
+      - run: dotnet restore SkyCD.Database.CouchbaseLite.slnx --locked-mode
       - run: dotnet format SkyCD.Database.CouchbaseLite.slnx --verify-no-changes --no-restore --verbosity minimal
       - run: dotnet build SkyCD.Database.CouchbaseLite.slnx --configuration Release --no-restore
       - run: dotnet test SkyCD.Database.CouchbaseLite.slnx --configuration Release --no-build
       - run: dotnet pack src/SkyCD.Database.CouchbaseLite --configuration Release --no-build --output artifacts
+      - name: Verify release tag
+        if: github.ref_type == 'tag' && runner.os == 'Linux'
+        run: test "$GITHUB_REF_NAME" = "v$(dotnet msbuild src/SkyCD.Database.CouchbaseLite -getProperty:PackageVersion)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: runner.os == 'Linux'
         with:
           name: nuget-package
           path: artifacts/*.nupkg
@@ -76,16 +88,20 @@ jobs:
     permissions:
       contents: read
       actions: read
-      packages: write
+      id-token: write
     steps:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
-      - run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nuget-package
-          version="${GITHUB_REF_NAME#v}"
-          package="SkyCD.Database.CouchbaseLite.$version.nupkg"
-          test -f "$package"
-          dotnet nuget push "$package" --source https://nuget.pkg.github.com/SkyCD/index.json --api-key "$GH_TOKEN" --skip-duplicate
+      - name: Download package
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nuget-package --dir artifacts
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: nuget
+        with:
+          user: MekDrop
+      - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
