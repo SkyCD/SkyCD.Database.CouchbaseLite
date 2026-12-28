@@ -139,3 +139,30 @@ This repository is under the BSD-2-Clause license in LICENSE.
 LiteCore carries the terms a redistributor has to read. licenses/BSL-Couchbase.txt in that repository names Couchbase Lite as the Licensed Work, states the license is not an open-source license, and grants production use only while you neither distribute a derivative of it on a commercial basis nor link it into or include it in a product distributed for a fee or on a commercial or other for-profit basis. Every copy must conspicuously display the license, and the grant converts to Apache-2.0 on the stated change date.
 
 Couchbase publishes [release notices](https://packages.couchbase.com/releases/couchbase-lite-net/4.1.3/couchbase-lite-net-4.1.3-notices.txt) for the native build, which list SQLite and SQLiteCpp, zlib, jsonsl, libb64, libstemmer, ICU, sockpp, and mbed TLS offered as Apache-2.0 or GPL-2.0-or-later at the licensee's choice. Two gaps are worth naming: the LICENSE.txt packed inside the Couchbase NuGet packages is a build placeholder rather than a license text, so that metadata declares no SPDX expression, and this repository ships no THIRD-PARTY-NOTICES.txt, so a redistributor passes the upstream notices on. The transitive runtime packages [SerialQueue](https://github.com/borland/SerialQueue) and Microsoft.Extensions.DependencyInjection are MIT per their own package metadata.
+
+## Translating LINQ expressions
+
+Use `LinqQueryPlan` from `SkyCD.Database.CouchbaseLite.Queries` when you have a
+LINQ expression and want to execute it against a Couchbase Lite collection.
+
+```csharp
+var root = Array.Empty<MyRecord>().AsQueryable();
+var queryable = root.Where(record => record.Score >= 10)
+    .OrderByDescending(record => record.Score)
+    .Take(5)
+    .Select(record => record.Score);
+
+var plan = LinqQueryPlan.Parse(queryable.Expression, typeof(MyRecord),
+    rootExpression => ReferenceEquals(rootExpression.Value, root));
+using var query = plan.CreateQuery(collection, $"{plan.Projection} AS score", ordered: true);
+using var rows = query.Execute();
+foreach (var row in rows)
+    Console.WriteLine(row.GetInt("score"));
+```
+
+The plan supports scalar property filters, ordering, integer `Skip` and `Take`,
+and scalar or identity projections. Unsupported expressions throw
+`UnsupportedLinqQueryException` by default. Use `LinqQueryOptions` to map stored
+field names and convert comparison values according to your document format.
+Comparisons and paging values are bound as query parameters. The selection and
+default ordering strings are caller-supplied SQL++ and should come from trusted code.
