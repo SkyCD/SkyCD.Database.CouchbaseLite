@@ -140,6 +140,14 @@ LiteCore carries the terms a redistributor has to read. licenses/BSL-Couchbase.t
 
 Couchbase publishes [release notices](https://packages.couchbase.com/releases/couchbase-lite-net/4.1.3/couchbase-lite-net-4.1.3-notices.txt) for the native build, which list SQLite and SQLiteCpp, zlib, jsonsl, libb64, libstemmer, ICU, sockpp, and mbed TLS offered as Apache-2.0 or GPL-2.0-or-later at the licensee's choice. Two gaps are worth naming: the LICENSE.txt packed inside the Couchbase NuGet packages is a build placeholder rather than a license text, so that metadata declares no SPDX expression, and this repository ships no THIRD-PARTY-NOTICES.txt, so a redistributor passes the upstream notices on. The transitive runtime packages [SerialQueue](https://github.com/borland/SerialQueue) and Microsoft.Extensions.DependencyInjection are MIT per their own package metadata.
 
+## Asynchronous transactions
+
+`DatabaseGate.InTransactionAsync` runs an awaited callback in one Couchbase Lite batch. Use the same
+database handle and call `DatabaseGate.Run` for direct document and query operations. The repositories
+already use the gate. Queries see changes made earlier in the callback, including after an `await`.
+An exception or cancellation before commit rolls back the batch. Other gated calls on the same
+handle wait for the transaction to finish.
+
 ## Translating LINQ expressions
 
 Use `LinqQueryPlan` from `SkyCD.Database.CouchbaseLite.Queries` when you have a
