@@ -21,7 +21,7 @@ This library stores an application's catalog, its items, the notes attached to t
 The package is published to [NuGet.org](https://www.nuget.org/packages/SkyCD.Database.CouchbaseLite) through Trusted Publishing.
 
 ```sh
-dotnet add package SkyCD.Database.CouchbaseLite --version 0.1.3
+dotnet add package SkyCD.Database.CouchbaseLite --version 0.3.0
 ```
 
 The installed package brings two dependencies, named in src/SkyCD.Database.CouchbaseLite/SkyCD.Database.CouchbaseLite.csproj: Couchbase.Lite 4.1.3, which supplies the native LiteCore runtime through Couchbase.Lite.Support.NetDesktop, and Microsoft.Extensions.Logging.Abstractions 11.0.0.
